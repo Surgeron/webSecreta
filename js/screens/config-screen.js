@@ -1,0 +1,499 @@
+import {
+    MAX_PLAYERS,
+    MIN_IMPOSTORS,
+    getMaxImpostorsForPlayers,
+    getMinPlayersForImpostors,
+    normalizeName,
+    validateGameConfig,
+} from '../core/rules.js';
+import { pickUniformWord, startMatch } from '../core/game-engine.js';
+import { getCachedCategories, loadCategories } from '../storage/words-repo.js';
+import {
+    getSavedConfig,
+    getSavedPlayers,
+    saveConfig,
+    saveRecentPlayers,
+    setState,
+} from '../storage/game-store.js';
+import { countUniqueWords, escapeHtml } from './ui-helpers.js';
+
+const ALL_CATEGORIES_VALUE = '__all__';
+
+export function mount(container, { navigate }) {
+    const maxConfigurableImpostors = getMaxImpostorsForPlayers(MAX_PLAYERS);
+    const savedConfig = getSavedConfig();
+
+    const state = {
+        players: getSavedPlayers().slice(0, MAX_PLAYERS),
+        categoryMode: savedConfig?.categoryMode === 'single' ? 'single' : 'all',
+        categoryId: savedConfig?.categoryMode === 'single' ? (savedConfig?.categoryId ?? null) : null,
+        impostorsConfigured: clampImpostors(savedConfig?.impostorsConfigured, maxConfigurableImpostors),
+        categories: getCachedCategories(),
+        isLoadingCategories: true,
+        categoriesError: null,
+        playerInputValue: '',
+        playerError: null,
+        startError: null,
+    };
+
+    let disposed = false;
+
+    function clampImpostors(value, maxLimit) {
+        const parsed = Math.floor(Number(value));
+        if (!Number.isFinite(parsed) || parsed < MIN_IMPOSTORS) {
+            return MIN_IMPOSTORS;
+        }
+        return Math.min(parsed, maxLimit);
+    }
+
+    function getSelectedCategoryObject() {
+        if (state.categoryMode !== 'single' || !state.categoryId) {
+            return null;
+        }
+        return state.categories.find((cat) => cat.id === state.categoryId) ?? null;
+    }
+
+    function getAvailableWordsCount() {
+        if (state.categoryMode === 'all') {
+            return countUniqueWords(state.categories);
+        }
+        const selected = getSelectedCategoryObject();
+        return Array.isArray(selected?.words) ? selected.words.length : 0;
+    }
+
+    function getCategoryDisplayName() {
+        if (state.categoryMode === 'all') {
+            return 'Todas las categorías';
+        }
+        return getSelectedCategoryObject()?.name ?? 'Categoría';
+    }
+
+    function syncCategoryFallback() {
+        if (state.categoryMode === 'single') {
+            const exists = state.categories.some((cat) => cat.id === state.categoryId);
+            if (!exists) {
+                state.categoryMode = 'all';
+                state.categoryId = null;
+                saveConfig({
+                    categoryMode: 'all',
+                    categoryId: null,
+                    impostorsConfigured: state.impostorsConfigured,
+                });
+            }
+        }
+    }
+
+    async function fetchCategories() {
+        state.isLoadingCategories = true;
+        state.categoriesError = null;
+        render();
+
+        const result = await loadCategories();
+        if (disposed) return;
+
+        state.isLoadingCategories = false;
+        state.categories = result.categories || [];
+        state.categoriesError = result.success ? null : result.error;
+
+        if (result.success) {
+            syncCategoryFallback();
+        }
+        render();
+    }
+
+    function persistCurrentConfig() {
+        saveConfig({
+            categoryMode: state.categoryMode,
+            categoryId: state.categoryId,
+            impostorsConfigured: state.impostorsConfigured,
+        });
+    }
+
+    function addPlayer({ keepFocus = false } = {}) {
+        const input = container.querySelector('#playerNameInput');
+        const rawValue = input ? input.value : state.playerInputValue;
+        const name = normalizeName(rawValue);
+
+        state.startError = null;
+
+        if (!name) {
+            state.playerError = 'Escribí un nombre antes de agregar.';
+            render();
+            if (keepFocus) container.querySelector('#playerNameInput')?.focus();
+            return;
+        }
+
+        if (state.players.length >= MAX_PLAYERS) {
+            state.playerError = `El máximo permitido es de ${MAX_PLAYERS} jugadores.`;
+            render();
+            return;
+        }
+
+        const duplicate = state.players.some(
+            (existing) => existing.toLowerCase() === name.toLowerCase(),
+        );
+        if (duplicate) {
+            state.playerError = `"${name}" ya está en la lista.`;
+            render();
+            if (keepFocus) container.querySelector('#playerNameInput')?.focus();
+            return;
+        }
+
+        state.players = [...state.players, name];
+        state.playerInputValue = '';
+        state.playerError = null;
+        saveRecentPlayers(state.players);
+        render();
+
+        if (keepFocus) {
+            container.querySelector('#playerNameInput')?.focus();
+        }
+    }
+
+    function removePlayer(index) {
+        if (index < 0 || index >= state.players.length) return;
+        state.players = state.players.filter((_, i) => i !== index);
+        state.playerError = null;
+        state.startError = null;
+        saveRecentPlayers(state.players);
+        render();
+    }
+
+    function clearPlayers() {
+        state.players = [];
+        state.playerError = null;
+        state.startError = null;
+        saveRecentPlayers(state.players);
+        render();
+    }
+
+    function changeImpostors(delta) {
+        const next = clampImpostors(
+            state.impostorsConfigured + delta,
+            maxConfigurableImpostors,
+        );
+        if (next === state.impostorsConfigured) return;
+
+        state.impostorsConfigured = next;
+        state.startError = null;
+        persistCurrentConfig();
+        render();
+    }
+
+    function handleStartGame() {
+        if (state.isLoadingCategories && state.categories.length === 0) {
+            return;
+        }
+
+        const wordSelection = pickUniformWord(state.categories, {
+            categoryMode: state.categoryMode,
+            categoryId: state.categoryId,
+        });
+
+        try {
+            const matchState = startMatch({
+                playerNames: state.players,
+                config: {
+                    categoryMode: state.categoryMode,
+                    categoryId: state.categoryId,
+                    categoryName: getCategoryDisplayName(),
+                    impostorsConfigured: state.impostorsConfigured,
+                },
+                wordSelection,
+            });
+
+            saveRecentPlayers(state.players);
+            persistCurrentConfig();
+            setState(matchState);
+            navigate('reveal');
+        } catch (error) {
+            state.startError = error.message || 'No se pudo iniciar la partida.';
+            render();
+        }
+    }
+
+    function render() {
+        const totalAllWords = countUniqueWords(state.categories);
+        const availableWords = getAvailableWordsCount();
+        const hasWords = availableWords > 0;
+        const minPlayersRequired = getMinPlayersForImpostors(state.impostorsConfigured);
+        const missingPlayers = Math.max(0, minPlayersRequired - state.players.length);
+
+        const validation = validateGameConfig({
+            playerNames: state.players,
+            impostorsConfigured: state.impostorsConfigured,
+            hasWords,
+        });
+
+        const waitingFirstLoad = state.isLoadingCategories && state.categories.length === 0;
+        const canStart = validation.valid && !waitingFirstLoad;
+
+        const categoryOptionsHtml = state.categories.map((cat) => {
+            const count = Array.isArray(cat.words) ? cat.words.length : 0;
+            const selectedAttr = state.categoryMode === 'single' && state.categoryId === cat.id
+                ? 'selected'
+                : '';
+            return `<option value="${escapeHtml(cat.id)}" ${selectedAttr}>${escapeHtml(cat.name)} (${count} palabras)</option>`;
+        }).join('');
+
+        const playersListHtml = state.players.length === 0
+            ? `<div class="players-empty">Agregá jugadores para armar la ronda (mínimo ${minPlayersRequired}).</div>`
+            : state.players.map((playerName, index) => `
+                <div class="player-row">
+                    <span class="player-index">${index + 1}</span>
+                    <span class="player-name">${escapeHtml(playerName)}</span>
+                    <button
+                        type="button"
+                        class="btn-icon-app is-danger"
+                        data-action="remove-player"
+                        data-index="${index}"
+                        aria-label="Quitar a ${escapeHtml(playerName)}"
+                    >✕</button>
+                </div>
+            `).join('');
+
+        let impostorHintText;
+        let impostorHintClass = 'config-hint';
+        if (missingPlayers > 0) {
+            const impLabel = state.impostorsConfigured === 1 ? 'impostor' : 'impostores';
+            const missLabel = missingPlayers === 1 ? 'falta 1' : `faltan ${missingPlayers}`;
+            impostorHintText = `Para ${state.impostorsConfigured} ${impLabel} necesitás al menos ${minPlayersRequired} jugadores (${missLabel}).`;
+            impostorHintClass += ' is-warning';
+        } else {
+            const impLabel = state.impostorsConfigured === 1 ? 'impostor' : 'impostores';
+            impostorHintText = `Listo para ${state.impostorsConfigured} ${impLabel} (mínimo ${minPlayersRequired} jugadores).`;
+            impostorHintClass += ' is-ready';
+        }
+
+        let validationHtml = '';
+        if (waitingFirstLoad) {
+            validationHtml = '<div class="app-alert app-alert-info">Cargando categorías desde Firebase...</div>';
+        } else if (validation.errors.length > 0) {
+            validationHtml = validation.errors
+                .map((err) => `<div class="app-alert app-alert-danger">${escapeHtml(err)}</div>`)
+                .join('');
+        } else {
+            validationHtml = '<div class="app-alert app-alert-success">Todo listo para repartir los roles.</div>';
+        }
+
+        const currentSelectValue = state.categoryMode === 'single' && state.categoryId
+            ? state.categoryId
+            : ALL_CATEGORIES_VALUE;
+
+        container.innerHTML = `
+            <main class="screen-container">
+                <header class="screen-header">
+                    <button type="button" class="btn-app btn-ghost" data-action="back">
+                        ← Volver
+                    </button>
+                    <h1 class="screen-title">Configurar partida</h1>
+                </header>
+
+                ${state.categoriesError ? `
+                    <div class="app-alert app-alert-danger d-flex justify-content-between align-items-center gap-2 flex-wrap mb-3">
+                        <span>${escapeHtml(state.categoriesError)}</span>
+                        <button type="button" class="btn-app btn-ghost" data-action="retry-categories">
+                            Reintentar
+                        </button>
+                    </div>
+                ` : ''}
+
+                <div class="config-layout">
+                    <section class="app-card config-form-card">
+                        <div class="config-section">
+                            <div class="config-label-row">
+                                <label for="categorySelect" class="config-label">Categoría de palabras</label>
+                                <button type="button" class="btn-link-subtle" data-action="go-words">
+                                    Administrar palabras
+                                </button>
+                            </div>
+                            <div class="config-category-row">
+                                <select id="categorySelect" class="app-select">
+                                    <option value="${ALL_CATEGORIES_VALUE}" ${currentSelectValue === ALL_CATEGORIES_VALUE ? 'selected' : ''}>
+                                        Todas las categorías (${totalAllWords} palabras)
+                                    </option>
+                                    ${categoryOptionsHtml}
+                                </select>
+                            </div>
+                            <p class="config-hint">
+                                ${state.categoryMode === 'all'
+                                    ? 'Todas las palabras tienen la misma probabilidad y no se muestra la categoría.'
+                                    : 'La carta de los inocentes va a mostrar el nombre de esta categoría.'}
+                            </p>
+                        </div>
+
+                        <div class="config-section">
+                            <span class="config-label">Cantidad de impostores</span>
+                            <div class="impostor-stepper">
+                                <button
+                                    type="button"
+                                    class="stepper-btn"
+                                    data-action="impostors-dec"
+                                    aria-label="Restar impostor"
+                                    ${state.impostorsConfigured <= MIN_IMPOSTORS ? 'disabled' : ''}
+                                >−</button>
+                                <span class="stepper-value" aria-live="polite">${state.impostorsConfigured}</span>
+                                <button
+                                    type="button"
+                                    class="stepper-btn"
+                                    data-action="impostors-inc"
+                                    aria-label="Sumar impostor"
+                                    ${state.impostorsConfigured >= maxConfigurableImpostors ? 'disabled' : ''}
+                                >+</button>
+                            </div>
+                            <p class="${impostorHintClass}">${escapeHtml(impostorHintText)}</p>
+                        </div>
+
+                        <div class="config-section">
+                            <div class="config-label-row">
+                                <label for="playerNameInput" class="config-label">
+                                    Jugadores <span class="badge-soft badge-soft-cyan">${state.players.length}/${MAX_PLAYERS}</span>
+                                </label>
+                                ${state.players.length > 0 ? `
+                                    <button type="button" class="btn-link-subtle" data-action="clear-players">
+                                        Limpiar lista
+                                    </button>
+                                ` : ''}
+                            </div>
+
+                            <div class="player-input-row">
+                                <input
+                                    type="text"
+                                    id="playerNameInput"
+                                    class="app-input"
+                                    placeholder="Nombre del jugador"
+                                    maxlength="20"
+                                    value="${escapeHtml(state.playerInputValue)}"
+                                    autocomplete="off"
+                                >
+                                <button type="button" class="btn-app btn-accent-cyan" data-action="add-player">
+                                    + Agregar
+                                </button>
+                            </div>
+
+                            ${state.playerError ? `
+                                <div class="app-alert app-alert-danger">${escapeHtml(state.playerError)}</div>
+                            ` : ''}
+
+                            <div class="players-list">
+                                ${playersListHtml}
+                            </div>
+                        </div>
+                    </section>
+
+                    <aside class="app-card config-summary-card">
+                        <h2 class="config-summary-title">Resumen</h2>
+
+                        <div class="config-summary-list">
+                            <div class="config-summary-row">
+                                <span class="text-muted-soft">Categoría</span>
+                                <strong>${escapeHtml(getCategoryDisplayName())}</strong>
+                            </div>
+                            <div class="config-summary-row">
+                                <span class="text-muted-soft">Palabras disponibles</span>
+                                <strong>${availableWords}</strong>
+                            </div>
+                            <div class="config-summary-row">
+                                <span class="text-muted-soft">Impostores</span>
+                                <strong>${state.impostorsConfigured}</strong>
+                            </div>
+                            <div class="config-summary-row">
+                                <span class="text-muted-soft">Jugadores</span>
+                                <strong>${state.players.length}</strong>
+                            </div>
+                        </div>
+
+                        <div class="config-validation-list">
+                            ${validationHtml}
+                            ${state.startError ? `
+                                <div class="app-alert app-alert-danger">${escapeHtml(state.startError)}</div>
+                            ` : ''}
+                        </div>
+
+                        <button
+                            type="button"
+                            class="btn-app btn-accent-red config-start-btn"
+                            data-action="start-game"
+                            ${canStart ? '' : 'disabled'}
+                        >
+                            Iniciar partida
+                        </button>
+                    </aside>
+                </div>
+            </main>
+        `;
+    }
+
+    function onClick(event) {
+        const actionEl = event.target.closest('[data-action]');
+        if (!actionEl) return;
+
+        const { action, index } = actionEl.dataset;
+
+        if (action === 'back') {
+            navigate('home');
+        } else if (action === 'go-words') {
+            navigate('words');
+        } else if (action === 'retry-categories') {
+            fetchCategories();
+        } else if (action === 'impostors-dec') {
+            changeImpostors(-1);
+        } else if (action === 'impostors-inc') {
+            changeImpostors(1);
+        } else if (action === 'add-player') {
+            addPlayer({ keepFocus: true });
+        } else if (action === 'remove-player') {
+            removePlayer(Number(index));
+        } else if (action === 'clear-players') {
+            clearPlayers();
+        } else if (action === 'start-game') {
+            handleStartGame();
+        }
+    }
+
+    function onChange(event) {
+        if (event.target.id !== 'categorySelect') return;
+
+        const value = event.target.value;
+        if (value === ALL_CATEGORIES_VALUE) {
+            state.categoryMode = 'all';
+            state.categoryId = null;
+        } else {
+            state.categoryMode = 'single';
+            state.categoryId = value;
+        }
+
+        state.startError = null;
+        persistCurrentConfig();
+        render();
+    }
+
+    function onInput(event) {
+        if (event.target.id === 'playerNameInput') {
+            state.playerInputValue = event.target.value;
+        }
+    }
+
+    function onKeyDown(event) {
+        if (event.target.id === 'playerNameInput' && event.key === 'Enter') {
+            event.preventDefault();
+            addPlayer({ keepFocus: true });
+        }
+    }
+
+    container.addEventListener('click', onClick);
+    container.addEventListener('change', onChange);
+    container.addEventListener('input', onInput);
+    container.addEventListener('keydown', onKeyDown);
+
+    render();
+    fetchCategories();
+
+    return () => {
+        disposed = true;
+        container.removeEventListener('click', onClick);
+        container.removeEventListener('change', onChange);
+        container.removeEventListener('input', onInput);
+        container.removeEventListener('keydown', onKeyDown);
+    };
+}

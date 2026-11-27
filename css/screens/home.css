@@ -1,0 +1,112 @@
+.home-screen {
+    justify-content: space-between;
+    gap: 2.25rem;
+    padding-top: 2.5rem;
+}
+
+.home-hero {
+    text-align: center;
+    padding: 1.5rem 0.5rem 0.5rem;
+}
+
+.home-title {
+    font-size: clamp(2.6rem, 9vw, 4.5rem);
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.75rem;
+    background: var(--gradient-brand);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.home-subtitle {
+    font-size: clamp(1rem, 3vw, 1.2rem);
+    color: var(--text-muted);
+    margin: 0 auto 2.25rem;
+    max-width: 32rem;
+    line-height: 1.5;
+}
+
+.home-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    max-width: 360px;
+    margin: 0 auto;
+}
+
+.home-actions .btn-app {
+    width: 100%;
+    padding: 0.95rem 1.5rem;
+    font-size: 1.05rem;
+}
+
+.home-rules-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+}
+
+.home-rule-card {
+    position: relative;
+    overflow: hidden;
+    text-align: center;
+    padding: 1.5rem 1.25rem;
+    transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.home-rule-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--gradient-brand);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.home-rule-card:hover {
+    transform: translateY(-2px);
+    background: var(--bg-surface-hover);
+    border-color: rgba(255, 255, 255, 0.16);
+}
+
+.home-rule-card:hover::before {
+    opacity: 1;
+}
+
+.home-rule-icon {
+    font-size: 1.85rem;
+    margin-bottom: 0.7rem;
+}
+
+.home-rule-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    margin-bottom: 0.45rem;
+}
+
+.home-rule-text {
+    font-size: 0.92rem;
+    color: var(--text-muted);
+    margin: 0;
+    line-height: 1.5;
+}
+
+.home-footer {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.82rem;
+    letter-spacing: 0.04em;
+    padding-top: 0.5rem;
+}
+
+@media (min-width: 640px) {
+    .home-actions {
+        flex-direction: row;
+        max-width: 520px;
+    }
+}
