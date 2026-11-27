@@ -15,7 +15,7 @@ import {
     saveRecentPlayers,
     setState,
 } from '../storage/game-store.js';
-import { countUniqueWords, escapeHtml } from './ui-helpers.js';
+import { ICONS, countUniqueWords, escapeHtml } from './ui-helpers.js';
 
 const ALL_CATEGORIES_VALUE = '__all__';
 
@@ -63,7 +63,7 @@ export function mount(container, { navigate }) {
 
     function getCategoryDisplayName() {
         if (state.categoryMode === 'all') {
-            return 'Todas las categorías';
+            return 'Todas';
         }
         return getSelectedCategoryObject()?.name ?? 'Categoría';
     }
@@ -233,14 +233,14 @@ export function mount(container, { navigate }) {
             const selectedAttr = state.categoryMode === 'single' && state.categoryId === cat.id
                 ? 'selected'
                 : '';
-            return `<option value="${escapeHtml(cat.id)}" ${selectedAttr}>${escapeHtml(cat.name)} (${count} palabras)</option>`;
+            return `<option value="${escapeHtml(cat.id)}" ${selectedAttr}>${escapeHtml(cat.name)} (${count})</option>`;
         }).join('');
 
         const playersListHtml = state.players.length === 0
-            ? `<div class="players-empty">Agregá jugadores para armar la ronda (mínimo ${minPlayersRequired}).</div>`
+            ? `<div class="players-empty">Agregá al menos ${minPlayersRequired} jugadores para empezar.</div>`
             : state.players.map((playerName, index) => `
                 <div class="player-row">
-                    <span class="player-index">${index + 1}</span>
+                    <span class="player-index">${String(index + 1).padStart(2, '0')}</span>
                     <span class="player-name">${escapeHtml(playerName)}</span>
                     <button
                         type="button"
@@ -248,32 +248,32 @@ export function mount(container, { navigate }) {
                         data-action="remove-player"
                         data-index="${index}"
                         aria-label="Quitar a ${escapeHtml(playerName)}"
-                    >✕</button>
+                    >${ICONS.close}</button>
                 </div>
             `).join('');
 
+        const impLabel = state.impostorsConfigured === 1 ? 'impostor' : 'impostores';
         let impostorHintText;
         let impostorHintClass = 'config-hint';
+
         if (missingPlayers > 0) {
-            const impLabel = state.impostorsConfigured === 1 ? 'impostor' : 'impostores';
             const missLabel = missingPlayers === 1 ? 'falta 1' : `faltan ${missingPlayers}`;
-            impostorHintText = `Para ${state.impostorsConfigured} ${impLabel} necesitás al menos ${minPlayersRequired} jugadores (${missLabel}).`;
+            impostorHintText = `Para ${state.impostorsConfigured} ${impLabel} necesitás ${minPlayersRequired} jugadores (${missLabel}).`;
             impostorHintClass += ' is-warning';
         } else {
-            const impLabel = state.impostorsConfigured === 1 ? 'impostor' : 'impostores';
-            impostorHintText = `Listo para ${state.impostorsConfigured} ${impLabel} (mínimo ${minPlayersRequired} jugadores).`;
+            impostorHintText = `Balance listo · mínimo ${minPlayersRequired} jugadores para ${state.impostorsConfigured} ${impLabel}.`;
             impostorHintClass += ' is-ready';
         }
 
         let validationHtml = '';
         if (waitingFirstLoad) {
-            validationHtml = '<div class="app-alert app-alert-info">Cargando categorías desde Firebase...</div>';
+            validationHtml = `<div class="app-alert app-alert-info">${ICONS.layers}<span>Cargando categorías desde Firebase...</span></div>`;
         } else if (validation.errors.length > 0) {
             validationHtml = validation.errors
-                .map((err) => `<div class="app-alert app-alert-danger">${escapeHtml(err)}</div>`)
+                .map((err) => `<div class="app-alert app-alert-danger">${ICONS.alert}<span>${escapeHtml(err)}</span></div>`)
                 .join('');
         } else {
-            validationHtml = '<div class="app-alert app-alert-success">Todo listo para repartir los roles.</div>';
+            validationHtml = `<div class="app-alert app-alert-success">${ICONS.check}<span>Todo listo para repartir los roles.</span></div>`;
         }
 
         const currentSelectValue = state.categoryMode === 'single' && state.categoryId
@@ -283,15 +283,18 @@ export function mount(container, { navigate }) {
         container.innerHTML = `
             <main class="screen-container">
                 <header class="screen-header">
-                    <button type="button" class="btn-app btn-ghost" data-action="back">
-                        ← Volver
-                    </button>
-                    <h1 class="screen-title">Configurar partida</h1>
+                    <div class="screen-header-left">
+                        <button type="button" class="btn-app btn-ghost" data-action="back" aria-label="Volver al inicio">
+                            ${ICONS.arrowLeft}
+                            <span>Volver</span>
+                        </button>
+                        <h1 class="screen-title">Configurar partida</h1>
+                    </div>
                 </header>
 
                 ${state.categoriesError ? `
-                    <div class="app-alert app-alert-danger d-flex justify-content-between align-items-center gap-2 flex-wrap mb-3">
-                        <span>${escapeHtml(state.categoriesError)}</span>
+                    <div class="app-alert app-alert-danger justify-content-between flex-wrap mb-3">
+                        <span class="d-inline-flex align-items-center gap-2">${ICONS.alert}<span>${escapeHtml(state.categoriesError)}</span></span>
                         <button type="button" class="btn-app btn-ghost" data-action="retry-categories">
                             Reintentar
                         </button>
@@ -299,31 +302,38 @@ export function mount(container, { navigate }) {
                 ` : ''}
 
                 <div class="config-layout">
-                    <section class="app-card config-form-card">
+                    <section class="app-card config-form-card stagger-item" style="--delay: 40ms;">
                         <div class="config-section">
                             <div class="config-label-row">
-                                <label for="categorySelect" class="config-label">Categoría de palabras</label>
+                                <div class="config-title-group">
+                                    <span class="mono-tag">01 · Palabras</span>
+                                    <label for="categorySelect" class="config-label">Categoría</label>
+                                </div>
                                 <button type="button" class="btn-link-subtle" data-action="go-words">
-                                    Administrar palabras
+                                    Administrar banco
                                 </button>
                             </div>
-                            <div class="config-category-row">
-                                <select id="categorySelect" class="app-select">
-                                    <option value="${ALL_CATEGORIES_VALUE}" ${currentSelectValue === ALL_CATEGORIES_VALUE ? 'selected' : ''}>
-                                        Todas las categorías (${totalAllWords} palabras)
-                                    </option>
-                                    ${categoryOptionsHtml}
-                                </select>
-                            </div>
+
+                            <select id="categorySelect" class="app-select">
+                                <option value="${ALL_CATEGORIES_VALUE}" ${currentSelectValue === ALL_CATEGORIES_VALUE ? 'selected' : ''}>
+                                    Todas las categorías (${totalAllWords})
+                                </option>
+                                ${categoryOptionsHtml}
+                            </select>
+
                             <p class="config-hint">
                                 ${state.categoryMode === 'all'
-                                    ? 'Todas las palabras tienen la misma probabilidad y no se muestra la categoría.'
+                                    ? 'Todas las palabras tienen la misma probabilidad y se oculta su categoría.'
                                     : 'La carta de los inocentes va a mostrar el nombre de esta categoría.'}
                             </p>
                         </div>
 
                         <div class="config-section">
-                            <span class="config-label">Cantidad de impostores</span>
+                            <div class="config-title-group">
+                                <span class="mono-tag">02 · Roles</span>
+                                <span class="config-label">Cantidad de impostores</span>
+                            </div>
+
                             <div class="impostor-stepper">
                                 <button
                                     type="button"
@@ -331,7 +341,7 @@ export function mount(container, { navigate }) {
                                     data-action="impostors-dec"
                                     aria-label="Restar impostor"
                                     ${state.impostorsConfigured <= MIN_IMPOSTORS ? 'disabled' : ''}
-                                >−</button>
+                                >${ICONS.minus}</button>
                                 <span class="stepper-value" aria-live="polite">${state.impostorsConfigured}</span>
                                 <button
                                     type="button"
@@ -339,16 +349,20 @@ export function mount(container, { navigate }) {
                                     data-action="impostors-inc"
                                     aria-label="Sumar impostor"
                                     ${state.impostorsConfigured >= maxConfigurableImpostors ? 'disabled' : ''}
-                                >+</button>
+                                >${ICONS.plus}</button>
                             </div>
+
                             <p class="${impostorHintClass}">${escapeHtml(impostorHintText)}</p>
                         </div>
 
                         <div class="config-section">
                             <div class="config-label-row">
-                                <label for="playerNameInput" class="config-label">
-                                    Jugadores <span class="badge-soft badge-soft-cyan">${state.players.length}/${MAX_PLAYERS}</span>
-                                </label>
+                                <div class="config-title-group">
+                                    <span class="mono-tag">03 · Mesa</span>
+                                    <label for="playerNameInput" class="config-label">
+                                        Jugadores <span class="badge-soft badge-soft-cyan ms-1">${state.players.length}/${MAX_PLAYERS}</span>
+                                    </label>
+                                </div>
                                 ${state.players.length > 0 ? `
                                     <button type="button" class="btn-link-subtle" data-action="clear-players">
                                         Limpiar lista
@@ -367,12 +381,13 @@ export function mount(container, { navigate }) {
                                     autocomplete="off"
                                 >
                                 <button type="button" class="btn-app btn-accent-cyan" data-action="add-player">
-                                    + Agregar
+                                    ${ICONS.plus}
+                                    <span>Agregar</span>
                                 </button>
                             </div>
 
                             ${state.playerError ? `
-                                <div class="app-alert app-alert-danger">${escapeHtml(state.playerError)}</div>
+                                <div class="app-alert app-alert-danger">${ICONS.alert}<span>${escapeHtml(state.playerError)}</span></div>
                             ` : ''}
 
                             <div class="players-list">
@@ -381,42 +396,46 @@ export function mount(container, { navigate }) {
                         </div>
                     </section>
 
-                    <aside class="app-card config-summary-card">
-                        <h2 class="config-summary-title">Resumen</h2>
+                    <aside class="app-card config-summary-card stagger-item" style="--delay: 90ms;">
+                        <div class="config-summary-head">
+                            <h2 class="config-summary-title">Resumen</h2>
+                            <span class="status-dot ${canStart ? 'is-ready' : ''}" aria-hidden="true"></span>
+                        </div>
 
                         <div class="config-summary-list">
                             <div class="config-summary-row">
                                 <span class="text-muted-soft">Categoría</span>
-                                <strong>${escapeHtml(getCategoryDisplayName())}</strong>
+                                <span class="config-summary-val">${escapeHtml(getCategoryDisplayName())}</span>
                             </div>
                             <div class="config-summary-row">
-                                <span class="text-muted-soft">Palabras disponibles</span>
-                                <strong>${availableWords}</strong>
+                                <span class="text-muted-soft">Palabras</span>
+                                <span class="config-summary-val">${availableWords}</span>
                             </div>
                             <div class="config-summary-row">
                                 <span class="text-muted-soft">Impostores</span>
-                                <strong>${state.impostorsConfigured}</strong>
+                                <span class="config-summary-val">${state.impostorsConfigured}</span>
                             </div>
                             <div class="config-summary-row">
                                 <span class="text-muted-soft">Jugadores</span>
-                                <strong>${state.players.length}</strong>
+                                <span class="config-summary-val">${state.players.length}</span>
                             </div>
                         </div>
 
                         <div class="config-validation-list">
                             ${validationHtml}
                             ${state.startError ? `
-                                <div class="app-alert app-alert-danger">${escapeHtml(state.startError)}</div>
+                                <div class="app-alert app-alert-danger">${ICONS.alert}<span>${escapeHtml(state.startError)}</span></div>
                             ` : ''}
                         </div>
 
                         <button
                             type="button"
-                            class="btn-app btn-accent-red config-start-btn"
+                            class="btn-app btn-primary-brand config-start-btn"
                             data-action="start-game"
                             ${canStart ? '' : 'disabled'}
                         >
-                            Iniciar partida
+                            <span>Iniciar partida</span>
+                            ${ICONS.arrowRight}
                         </button>
                     </aside>
                 </div>

@@ -1,50 +1,66 @@
+import { ICONS } from './ui-helpers.js';
+
 export function mount(container, { navigate }) {
     container.innerHTML = `
         <main class="screen-container home-screen">
             <section class="home-hero">
-                <h1 class="home-title">EL IMPOSTOR</h1>
+                <div class="home-emblem">${ICONS.brandMark}</div>
+                <span class="mono-tag home-kicker">Edición local · v4.2</span>
+                <h1 class="home-title">EL <span class="home-title-accent">IMPOSTOR</span></h1>
+                <div class="home-rule-line" aria-hidden="true"></div>
                 <p class="home-subtitle">
-                    Juego presencial de deducción social para encontrar quién miente en la ronda.
+                    Deducción social en la misma mesa. Descubrí quién finge conocer la palabra secreta antes de que sea tarde.
                 </p>
 
-                <div class="home-actions">
-                    <button type="button" class="btn-app btn-accent-red" data-action="new-game">
-                        Nueva partida
+                <div class="home-actions stagger-item" style="--delay: 80ms;">
+                    <button type="button" class="btn-app btn-primary-brand" data-action="new-game">
+                        <span>Nueva partida</span>
+                        ${ICONS.arrowRight}
                     </button>
                     <button type="button" class="btn-app btn-accent-cyan" data-action="words">
-                        Banco de palabras
+                        ${ICONS.layers}
+                        <span>Banco de palabras</span>
                     </button>
                 </div>
             </section>
 
-            <section class="home-rules-grid" aria-label="Cómo se juega">
-                <article class="app-card home-rule-card">
-                    <div class="home-rule-icon">👥</div>
-                    <h2 class="home-rule-title">3 a 20 jugadores</h2>
-                    <p class="home-rule-text">
-                        Elegí cuántos impostores juegan según el tamaño del grupo.
+            <section class="home-pillars" aria-label="Cómo se juega">
+                <article class="app-card home-pillar stagger-item" style="--delay: 120ms;">
+                    <div class="home-pillar-head">
+                        <span class="mono-tag">01 · Mesa</span>
+                        ${ICONS.users}
+                    </div>
+                    <h2 class="home-pillar-title">3 a 20 jugadores</h2>
+                    <p class="home-pillar-text">
+                        Ajustá la cantidad de impostores según el tamaño del grupo sin desbalancear la ronda.
                     </p>
                 </article>
 
-                <article class="app-card home-rule-card">
-                    <div class="home-rule-icon">🎭</div>
-                    <h2 class="home-rule-title">Pistas y engaño</h2>
-                    <p class="home-rule-text">
-                        Los inocentes reciben la palabra secreta. Los impostores tienen que disimular.
+                <article class="app-card home-pillar stagger-item" style="--delay: 180ms;">
+                    <div class="home-pillar-head">
+                        <span class="mono-tag">02 · Privacidad</span>
+                        ${ICONS.lock}
+                    </div>
+                    <h2 class="home-pillar-title">Deslizá y bloqueá</h2>
+                    <p class="home-pillar-text">
+                        Cada jugador desliza su carta para ver su rol. Al soltar se oculta y queda bloqueada.
                     </p>
                 </article>
 
-                <article class="app-card home-rule-card">
-                    <div class="home-rule-icon">📱</div>
-                    <h2 class="home-rule-title">Un solo celular</h2>
-                    <p class="home-rule-text">
-                        Pasá el teléfono de mano en mano con revelación privada anti-espías.
+                <article class="app-card home-pillar stagger-item" style="--delay: 240ms;">
+                    <div class="home-pillar-head">
+                        <span class="mono-tag">03 · Deducción</span>
+                        ${ICONS.spark}
+                    </div>
+                    <h2 class="home-pillar-title">Pistas medidas</h2>
+                    <p class="home-pillar-text">
+                        Decí una pista precisa para demostrar inocencia sin regalarle la palabra al impostor.
                     </p>
                 </article>
             </section>
 
             <footer class="home-footer">
-                El Impostor v4.0
+                <span class="mono-tag">Un dispositivo · Paso a paso</span>
             </footer>
         </main>
     `;

@@ -1,3 +1,4 @@
+import { secureRandomFloat, secureRandomInt } from './random.js';
 import {
     EASTER_EGG_CHANCE,
     normalizeName,
@@ -5,12 +6,12 @@ import {
 } from './rules.js';
 
 /**
- * Mezcla un arreglo con Fisher-Yates sin mutar el original.
+ * Mezcla un arreglo con Fisher-Yates usando azar criptográfico sin mutar el original.
  */
-export function shuffle(items, rng = Math.random) {
+export function shuffle(items, rng = null) {
     const copy = [...items];
     for (let i = copy.length - 1; i > 0; i -= 1) {
-        const j = Math.floor(rng() * (i + 1));
+        const j = secureRandomInt(i + 1, rng);
         [copy[i], copy[j]] = [copy[j], copy[i]];
     }
     return copy;
@@ -41,7 +42,7 @@ export function createInitialState() {
     };
 }
 
-function pickFromPool(words, excludeWord, rng) {
+function pickFromPool(words, excludeWord, rng = null) {
     if (words.length === 0) {
         return null;
     }
@@ -52,7 +53,7 @@ function pickFromPool(words, excludeWord, rng) {
         : words;
     const candidates = pool.length > 0 ? pool : words;
 
-    return candidates[Math.floor(rng() * candidates.length)];
+    return candidates[secureRandomInt(candidates.length, rng)];
 }
 
 /**
@@ -62,7 +63,7 @@ function pickFromPool(words, excludeWord, rng) {
 export function pickUniformWord(
     categories,
     { categoryMode, categoryId, excludeWord = null },
-    rng = Math.random,
+    rng = null,
 ) {
     if (!Array.isArray(categories) || categories.length === 0) {
         return null;
@@ -119,7 +120,7 @@ export function startMatch({
     playerNames,
     config,
     wordSelection,
-    rng = Math.random,
+    rng = null,
     forceEasterEgg = null,
 }) {
     const impostorsConfigured = Math.floor(Number(config?.impostorsConfigured));
@@ -138,7 +139,7 @@ export function startMatch({
     const cleanNames = playerNames.map(normalizeName);
     const isEasterEgg = forceEasterEgg !== null
         ? Boolean(forceEasterEgg)
-        : rng() < EASTER_EGG_CHANCE;
+        : secureRandomFloat(rng) < EASTER_EGG_CHANCE;
 
     let players;
     let secretWord = null;
@@ -153,16 +154,15 @@ export function startMatch({
             hasSeenRole: false,
         }));
     } else {
-        const shuffledIndices = shuffle(
-            cleanNames.map((_, index) => index),
-            rng,
-        );
-        const impostorIndices = new Set(shuffledIndices.slice(0, impostorsConfigured));
+        const roleDeck = cleanNames.map((_, index) => (
+            index < impostorsConfigured ? 'impostor' : 'innocent'
+        ));
+        const shuffledRoles = shuffle(roleDeck, rng);
 
         players = cleanNames.map((name, index) => ({
             id: `p_${index + 1}`,
             name,
-            role: impostorIndices.has(index) ? 'impostor' : 'innocent',
+            role: shuffledRoles[index],
             alive: true,
             hasSeenRole: false,
         }));
@@ -215,7 +215,7 @@ export function markCurrentPlayerSeen(state) {
 /**
  * Sortea un jugador vivo para empezar la ronda de pistas.
  */
-export function pickStartingPlayer(state, { excludeCurrent = false, rng = Math.random } = {}) {
+export function pickStartingPlayer(state, { excludeCurrent = false, rng = null } = {}) {
     const alivePlayers = state.players.filter((player) => player.alive);
     if (alivePlayers.length === 0) {
         return { ...state, startingPlayerId: null };
@@ -225,7 +225,7 @@ export function pickStartingPlayer(state, { excludeCurrent = false, rng = Math.r
         ? alivePlayers.filter((player) => player.id !== state.startingPlayerId)
         : alivePlayers;
 
-    const chosen = candidates[Math.floor(rng() * candidates.length)];
+    const chosen = candidates[secureRandomInt(candidates.length, rng)];
     return {
         ...state,
         startingPlayerId: chosen.id,
@@ -235,7 +235,7 @@ export function pickStartingPlayer(state, { excludeCurrent = false, rng = Math.r
 /**
  * Avanza al siguiente jugador durante la revelación o pasa a discusión al terminar.
  */
-export function advanceReveal(state, rng = Math.random) {
+export function advanceReveal(state, rng = null) {
     if (state.revealIndex < state.players.length - 1) {
         return {
             ...state,
@@ -319,7 +319,7 @@ export function eliminatePlayer(state, playerId) {
 /**
  * Arranca la siguiente ronda sorteando quién empieza entre los sobrevivientes.
  */
-export function startNextRound(state, rng = Math.random) {
+export function startNextRound(state, rng = null) {
     return pickStartingPlayer(
         {
             ...state,

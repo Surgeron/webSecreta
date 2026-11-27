@@ -1,112 +1,157 @@
 .home-screen {
     justify-content: space-between;
-    gap: 2.25rem;
-    padding-top: 2.5rem;
+    gap: 2.5rem;
+    padding-top: 2.25rem;
 }
 
 .home-hero {
     text-align: center;
-    padding: 1.5rem 0.5rem 0.5rem;
+    padding: 1rem 0 0.25rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.home-emblem {
+    margin-bottom: 1.1rem;
+    animation: scaleIn 0.55s var(--ease-editorial) both;
+}
+
+.home-brand-svg {
+    width: 64px;
+    height: 64px;
+    display: block;
+    transition: transform 0.35s var(--ease-editorial);
+}
+
+.home-emblem:hover .home-brand-svg {
+    transform: rotate(-4deg) scale(1.04);
+}
+
+.home-kicker {
+    padding: 0.32rem 0.75rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-hairline);
+    background: var(--bg-surface);
+    margin-bottom: 1.15rem;
 }
 
 .home-title {
-    font-size: clamp(2.6rem, 9vw, 4.5rem);
-    font-weight: 900;
-    letter-spacing: 0.08em;
-    margin-bottom: 0.75rem;
-    background: var(--gradient-brand);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+    font-family: var(--font-display);
+    font-size: clamp(2.75rem, 10vw, 4.75rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 0.98;
+    margin: 0 0 0.85rem;
+    color: var(--text-primary);
+}
+
+.home-title-accent {
+    color: var(--accent-vermilion);
+}
+
+.home-rule-line {
+    width: 68px;
+    height: 2px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent-vermilion), var(--accent-mint));
+    margin: 0 auto 1.15rem;
 }
 
 .home-subtitle {
-    font-size: clamp(1rem, 3vw, 1.2rem);
+    font-size: clamp(0.98rem, 3vw, 1.12rem);
     color: var(--text-muted);
-    margin: 0 auto 2.25rem;
-    max-width: 32rem;
-    line-height: 1.5;
+    margin: 0 auto 2rem;
+    max-width: 31rem;
+    line-height: 1.55;
 }
 
 .home-actions {
     display: flex;
     flex-direction: column;
-    gap: 0.9rem;
+    gap: 0.85rem;
+    width: 100%;
     max-width: 360px;
-    margin: 0 auto;
 }
 
 .home-actions .btn-app {
     width: 100%;
-    padding: 0.95rem 1.5rem;
-    font-size: 1.05rem;
+    min-height: 52px;
+    font-size: 1rem;
 }
 
-.home-rules-grid {
+.home-pillars {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 1rem;
+    grid-template-columns: 1fr;
+    gap: 0.9rem;
 }
 
-.home-rule-card {
+.home-pillar {
     position: relative;
     overflow: hidden;
-    text-align: center;
-    padding: 1.5rem 1.25rem;
-    transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 1.35rem 1.25rem;
+    transition: transform 0.22s var(--ease-editorial), border-color 0.22s ease, background-color 0.22s ease;
 }
 
-.home-rule-card::before {
+.home-pillar::before {
     content: '';
     position: absolute;
     top: 0;
     left: 0;
     right: 0;
     height: 2px;
-    background: var(--gradient-brand);
+    background: linear-gradient(90deg, var(--accent-vermilion), var(--accent-mint));
     opacity: 0;
-    transition: opacity 0.2s ease;
+    transition: opacity 0.22s ease;
 }
 
-.home-rule-card:hover {
+.home-pillar:hover {
     transform: translateY(-2px);
-    background: var(--bg-surface-hover);
-    border-color: rgba(255, 255, 255, 0.16);
+    background: var(--bg-elevated);
+    border-color: var(--border-strong);
 }
 
-.home-rule-card:hover::before {
+.home-pillar:hover::before {
     opacity: 1;
 }
 
-.home-rule-icon {
-    font-size: 1.85rem;
-    margin-bottom: 0.7rem;
+.home-pillar-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--accent-mint);
 }
 
-.home-rule-title {
+.home-pillar-title {
+    margin: 0;
+    font-family: var(--font-display);
     font-size: 1.05rem;
     font-weight: 700;
-    margin-bottom: 0.45rem;
+    color: var(--text-primary);
 }
 
-.home-rule-text {
-    font-size: 0.92rem;
-    color: var(--text-muted);
+.home-pillar-text {
     margin: 0;
+    font-size: 0.91rem;
+    color: var(--text-muted);
     line-height: 1.5;
 }
 
 .home-footer {
     text-align: center;
-    color: var(--text-muted);
-    font-size: 0.82rem;
-    letter-spacing: 0.04em;
-    padding-top: 0.5rem;
+    padding-top: 0.25rem;
 }
 
 @media (min-width: 640px) {
     .home-actions {
         flex-direction: row;
-        max-width: 520px;
+        max-width: 480px;
+    }
+
+    .home-pillars {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }

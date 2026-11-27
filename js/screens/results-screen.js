@@ -11,7 +11,7 @@ import {
     setState,
     updateState,
 } from '../storage/game-store.js';
-import { escapeHtml } from './ui-helpers.js';
+import { ICONS, escapeHtml } from './ui-helpers.js';
 
 const FAKE_ERROR_CODES = [
     'ERR_ROLE_SYNC_503',
@@ -89,22 +89,24 @@ export function mount(container, { navigate }) {
                 <section class="app-card eliminated-summary-card is-fake-error">
                     <div class="eliminated-avatar" aria-hidden="true">${escapeHtml(avatar)}</div>
                     <h1 class="eliminated-player-name">${escapeHtml(eliminated?.name ?? 'Jugador')}</h1>
-                    <p class="text-muted-soft mb-1">Eliminado en la ronda ${gameState.round}</p>
+                    <span class="mono-tag">Eliminado · Ronda ${String(gameState.round).padStart(2, '0')}</span>
 
                     <div class="fake-error-box" role="status">
-                        <span class="fake-error-icon" aria-hidden="true">!</span>
-                        <h2 class="fake-error-title">No se pudo obtener el rol</h2>
+                        <div class="fake-error-head">
+                            <span class="fake-error-dot" aria-hidden="true"></span>
+                            <h2 class="fake-error-title">No se pudo obtener el rol</h2>
+                        </div>
                         <p class="fake-error-detail">
                             Error de sincronización al leer el rol del jugador. Podés continuar la partida normalmente.
                         </p>
-                        <code class="error-code-pill">${errorCode}</code>
+                        <code class="error-code-pill">${errorCode} · status: 503</code>
                     </div>
                 </section>
             `;
 
             metricsHtml = `
                 <div class="metric-box">
-                    <span class="metric-label">Jugadores en pie</span>
+                    <span class="metric-label">En pie</span>
                     <span class="metric-value">${summary.aliveCount}</span>
                 </div>
                 <div class="metric-box">
@@ -148,19 +150,20 @@ export function mount(container, { navigate }) {
             <main class="screen-container">
                 <header class="game-topbar">
                     <div class="game-topbar-meta">
-                        <span class="badge-soft badge-soft-cyan">Fin de ronda ${gameState.round}</span>
+                        <span class="badge-soft badge-soft-cyan">Fin de ronda ${String(gameState.round).padStart(2, '0')}</span>
                     </div>
                 </header>
 
                 <div class="results-stack">
                     ${eliminatedCardHtml}
 
-                    <section class="app-card">
+                    <section class="app-card stagger-item" style="--delay: 80ms;">
                         <div class="metrics-grid">${metricsHtml}</div>
                     </section>
 
-                    <button type="button" class="btn-app btn-accent-red w-100" data-action="next-round">
-                        ${nextButtonLabel}
+                    <button type="button" class="btn-app btn-primary-brand w-100 stagger-item" style="--delay: 140ms;" data-action="next-round">
+                        <span>${nextButtonLabel}</span>
+                        ${ICONS.arrowRight}
                     </button>
                 </div>
             </main>
@@ -172,26 +175,29 @@ export function mount(container, { navigate }) {
         const playersById = new Map(gameState.players.map((player) => [player.id, player]));
 
         let bannerClass = 'is-innocents';
-        let title = '¡Ganaron los inocentes!';
+        let bannerTag = 'Victoria · Inocentes';
+        let title = 'Ganaron los inocentes';
         let subtitle = 'Encontraron a todos los impostores de la mesa.';
 
         if (summary.winner === 'impostors') {
             bannerClass = 'is-impostors';
-            title = '¡Ganaron los impostores!';
+            bannerTag = 'Victoria · Impostores';
+            title = 'Ganaron los impostores';
             subtitle = 'Igualaron en número a los inocentes.';
         } else if (summary.winner === 'easter_egg') {
             bannerClass = 'is-easter-egg';
-            title = '¡Eran todos impostores!';
+            bannerTag = 'Giro de partida';
+            title = 'Eran todos impostores';
             subtitle = 'Nunca hubo palabra secreta ni errores de la app. Se engañaron entre todos.';
         }
 
         let lastEliminatedPill = '';
         if (eliminated) {
             if (gameState.isEasterEgg) {
-                lastEliminatedPill = `<span class="last-out-pill">Último eliminado: ${escapeHtml(eliminated.name)}</span>`;
+                lastEliminatedPill = `<span class="last-out-pill">Último eliminado · ${escapeHtml(eliminated.name)}</span>`;
             } else {
                 const roleLabel = eliminated.role === 'impostor' ? 'era impostor' : 'era inocente';
-                lastEliminatedPill = `<span class="last-out-pill">Último eliminado: ${escapeHtml(eliminated.name)} (${roleLabel})</span>`;
+                lastEliminatedPill = `<span class="last-out-pill">Último eliminado · ${escapeHtml(eliminated.name)} (${roleLabel})</span>`;
             }
         }
 
@@ -201,7 +207,7 @@ export function mount(container, { navigate }) {
                 if (!player) return '';
                 return `
                     <span class="elimination-step">
-                        <span class="elimination-step-num">#${index + 1}</span>
+                        <span class="elimination-step-num">${String(index + 1).padStart(2, '0')}</span>
                         <span>${escapeHtml(player.name)}</span>
                     </span>
                 `;
@@ -213,7 +219,7 @@ export function mount(container, { navigate }) {
             detailsHtml = `
                 <div class="metrics-grid">
                     <div class="metric-box">
-                        <span class="metric-label">Rondas jugadas</span>
+                        <span class="metric-label">Rondas</span>
                         <span class="metric-value">${gameState.round}</span>
                     </div>
                     <div class="metric-box">
@@ -239,16 +245,16 @@ export function mount(container, { navigate }) {
 
             detailsHtml = `
                 <div class="secret-word-highlight">
-                    <span class="secret-word-label">Palabra secreta</span>
+                    <span class="mono-tag">Palabra secreta</span>
                     <div class="secret-word-value">${escapeHtml(gameState.secretWord)}</div>
                     ${gameState.wordCategoryName ? `
-                        <span class="secret-word-category">Categoría: ${escapeHtml(gameState.wordCategoryName)}</span>
+                        <span class="secret-word-category">Categoría · ${escapeHtml(gameState.wordCategoryName)}</span>
                     ` : ''}
                 </div>
 
                 <div class="metrics-grid">
                     <div class="metric-box">
-                        <span class="metric-label">Rondas jugadas</span>
+                        <span class="metric-label">Rondas</span>
                         <span class="metric-value">${gameState.round}</span>
                     </div>
                     <div class="metric-box">
@@ -258,7 +264,7 @@ export function mount(container, { navigate }) {
                 </div>
 
                 <div>
-                    <p class="summary-block-title">Quiénes eran impostores</p>
+                    <p class="mono-tag summary-block-title">Quiénes eran impostores</p>
                     <div class="impostor-list">${impostorsHtml}</div>
                 </div>
             `;
@@ -268,34 +274,36 @@ export function mount(container, { navigate }) {
             <main class="screen-container">
                 <div class="results-stack">
                     <section class="app-card victory-banner ${bannerClass}">
-                        ${lastEliminatedPill}
+                        <span class="mono-tag">${bannerTag}</span>
                         <h1 class="victory-title">${title}</h1>
                         <p class="victory-subtitle">${subtitle}</p>
+                        ${lastEliminatedPill}
                     </section>
 
-                    <section class="app-card summary-reveal-box">
+                    <section class="app-card summary-reveal-box stagger-item" style="--delay: 80ms;">
                         ${detailsHtml}
 
                         ${eliminationOrderHtml ? `
                             <div>
-                                <p class="summary-block-title">Orden de eliminaciones</p>
+                                <p class="mono-tag summary-block-title">Orden de eliminaciones</p>
                                 <div class="elimination-order-list">${eliminationOrderHtml}</div>
                             </div>
                         ` : ''}
                     </section>
 
                     ${rematchError ? `
-                        <div class="app-alert app-alert-danger">${escapeHtml(rematchError)}</div>
+                        <div class="app-alert app-alert-danger">${ICONS.alert}<span>${escapeHtml(rematchError)}</span></div>
                     ` : ''}
 
-                    <div class="results-actions">
+                    <div class="results-actions stagger-item" style="--delay: 140ms;">
                         <button
                             type="button"
-                            class="btn-app btn-accent-red"
+                            class="btn-app btn-primary-brand"
                             data-action="rematch"
                             ${isStartingRematch ? 'disabled' : ''}
                         >
-                            ${isStartingRematch ? 'Preparando...' : 'Revancha rápida'}
+                            ${ICONS.shuffle}
+                            <span>${isStartingRematch ? 'Preparando...' : 'Revancha rápida'}</span>
                         </button>
                         <button
                             type="button"
@@ -303,7 +311,7 @@ export function mount(container, { navigate }) {
                             data-action="reconfigure"
                             ${isStartingRematch ? 'disabled' : ''}
                         >
-                            Cambiar configuración
+                            Configurar
                         </button>
                         <button
                             type="button"

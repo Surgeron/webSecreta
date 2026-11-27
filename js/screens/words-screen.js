@@ -8,7 +8,7 @@ import {
     renameCategory,
     updateWord,
 } from '../storage/words-repo.js';
-import { escapeHtml } from './ui-helpers.js';
+import { ICONS, escapeHtml } from './ui-helpers.js';
 
 export function mount(container, { navigate }) {
     const state = {
@@ -17,7 +17,7 @@ export function mount(container, { navigate }) {
         isLoading: true,
         isBusy: false,
         loadError: null,
-        feedback: null, // { type: 'danger' | 'success', text: string }
+        feedback: null,
         newWordValue: '',
         wordFilter: '',
         modal: null,
@@ -232,7 +232,7 @@ export function mount(container, { navigate }) {
                         data-word="${escapeHtml(word)}"
                         aria-label="Editar ${escapeHtml(word)}"
                         ${state.isBusy ? 'disabled' : ''}
-                    >✏️</button>
+                    >${ICONS.edit}</button>
                     <button
                         type="button"
                         class="btn-icon-app is-danger"
@@ -240,7 +240,7 @@ export function mount(container, { navigate }) {
                         data-word="${escapeHtml(word)}"
                         aria-label="Eliminar ${escapeHtml(word)}"
                         ${state.isBusy ? 'disabled' : ''}
-                    >🗑️</button>
+                    >${ICONS.trash}</button>
                 </div>
             </div>
         `).join('');
@@ -277,7 +277,7 @@ export function mount(container, { navigate }) {
                     <div class="app-modal-body">
                         ${bodyHtml}
                         ${modal.error ? `
-                            <div class="app-alert app-alert-danger mt-3">${escapeHtml(modal.error)}</div>
+                            <div class="app-alert app-alert-danger mt-3">${ICONS.alert}<span>${escapeHtml(modal.error)}</span></div>
                         ` : ''}
                     </div>
                     <div class="app-modal-actions">
@@ -332,7 +332,7 @@ export function mount(container, { navigate }) {
                                 data-id="${escapeHtml(cat.id)}"
                                 aria-label="Renombrar ${escapeHtml(cat.name)}"
                                 ${state.isBusy ? 'disabled' : ''}
-                            >✏️</button>
+                            >${ICONS.edit}</button>
                             <button
                                 type="button"
                                 class="btn-icon-app is-danger"
@@ -340,7 +340,7 @@ export function mount(container, { navigate }) {
                                 data-id="${escapeHtml(cat.id)}"
                                 aria-label="Eliminar ${escapeHtml(cat.name)}"
                                 ${state.isBusy ? 'disabled' : ''}
-                            >🗑️</button>
+                            >${ICONS.trash}</button>
                         </div>
                     </div>
                 `;
@@ -363,10 +363,10 @@ export function mount(container, { navigate }) {
                     >
                     <button
                         type="button"
-                        class="btn-app btn-accent-red"
+                        class="btn-app btn-primary-brand"
                         data-action="add-word"
                         ${state.isBusy ? 'disabled' : ''}
-                    >+ Agregar</button>
+                    >${ICONS.plus}<span>Agregar</span></button>
                 </div>
 
                 ${wordsCount > 5 ? `
@@ -387,15 +387,18 @@ export function mount(container, { navigate }) {
         container.innerHTML = `
             <main class="screen-container">
                 <header class="screen-header">
-                    <button type="button" class="btn-app btn-ghost" data-action="back">
-                        ← Volver
-                    </button>
-                    <h1 class="screen-title">Banco de palabras</h1>
+                    <div class="screen-header-left">
+                        <button type="button" class="btn-app btn-ghost" data-action="back" aria-label="Volver al inicio">
+                            ${ICONS.arrowLeft}
+                            <span>Volver</span>
+                        </button>
+                        <h1 class="screen-title">Banco de palabras</h1>
+                    </div>
                 </header>
 
                 ${state.loadError ? `
-                    <div class="app-alert app-alert-danger d-flex justify-content-between align-items-center gap-2 flex-wrap mb-3">
-                        <span>${escapeHtml(state.loadError)}</span>
+                    <div class="app-alert app-alert-danger justify-content-between flex-wrap mb-3">
+                        <span class="d-inline-flex align-items-center gap-2">${ICONS.alert}<span>${escapeHtml(state.loadError)}</span></span>
                         <button type="button" class="btn-app btn-ghost" data-action="retry-load">
                             Reintentar
                         </button>
@@ -404,20 +407,24 @@ export function mount(container, { navigate }) {
 
                 ${state.feedback ? `
                     <div class="app-alert ${state.feedback.type === 'success' ? 'app-alert-success' : 'app-alert-danger'} mb-3">
-                        ${escapeHtml(state.feedback.text)}
+                        ${state.feedback.type === 'success' ? ICONS.check : ICONS.alert}
+                        <span>${escapeHtml(state.feedback.text)}</span>
                     </div>
                 ` : ''}
 
                 <div class="words-layout">
-                    <section class="app-card words-panel-card">
+                    <section class="app-card words-panel-card stagger-item" style="--delay: 40ms;">
                         <div class="words-panel-header">
-                            <h2 class="words-panel-title">Categorías</h2>
+                            <div class="words-panel-title-group">
+                                <span class="mono-tag">Colección</span>
+                                <h2 class="words-panel-title">Categorías</h2>
+                            </div>
                             <button
                                 type="button"
                                 class="btn-app btn-accent-cyan"
                                 data-action="new-category"
                                 ${state.isBusy ? 'disabled' : ''}
-                            >+ Nueva</button>
+                            >${ICONS.plus}<span>Nueva</span></button>
                         </div>
 
                         <div class="categories-list">
@@ -425,11 +432,14 @@ export function mount(container, { navigate }) {
                         </div>
                     </section>
 
-                    <section class="app-card words-panel-card">
+                    <section class="app-card words-panel-card stagger-item" style="--delay: 90ms;">
                         <div class="words-panel-header">
-                            <h2 class="words-panel-title">
-                                ${selectedCategory ? `Palabras · ${escapeHtml(selectedCategory.name)}` : 'Palabras'}
-                            </h2>
+                            <div class="words-panel-title-group">
+                                <span class="mono-tag">Contenido</span>
+                                <h2 class="words-panel-title">
+                                    ${selectedCategory ? escapeHtml(selectedCategory.name) : 'Palabras'}
+                                </h2>
+                            </div>
                             ${selectedCategory ? `
                                 <span class="badge-soft badge-soft-cyan">${wordsCount}</span>
                             ` : ''}

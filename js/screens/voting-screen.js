@@ -1,6 +1,6 @@
 import { eliminatePlayer, goBackToDiscussion } from '../core/game-engine.js';
 import { getState, updateState } from '../storage/game-store.js';
-import { escapeHtml } from './ui-helpers.js';
+import { ICONS, escapeHtml } from './ui-helpers.js';
 
 export function mount(container, { navigate }) {
     const initialState = getState();
@@ -22,21 +22,23 @@ export function mount(container, { navigate }) {
             selectedPlayerId = null;
         }
 
-        const cardsHtml = alivePlayers.map((player) => {
+        const cardsHtml = alivePlayers.map((player, index) => {
             const isSelected = player.id === selectedPlayerId;
             const initial = player.name.charAt(0).toUpperCase();
 
             return `
                 <button
                     type="button"
-                    class="vote-card ${isSelected ? 'is-selected' : ''}"
+                    class="vote-card ${isSelected ? 'is-selected' : ''} stagger-item"
+                    style="--delay: ${Math.min(index * 35, 240)}ms;"
                     data-action="select-player"
                     data-id="${escapeHtml(player.id)}"
                     aria-pressed="${isSelected ? 'true' : 'false'}"
                 >
+                    ${isSelected ? `<span class="vote-check-badge">${ICONS.check}</span>` : ''}
                     <span class="vote-avatar" aria-hidden="true">${escapeHtml(initial)}</span>
                     <span class="vote-name">${escapeHtml(player.name)}</span>
-                    <span class="vote-cue">${isSelected ? 'Seleccionado' : 'Tocar para elegir'}</span>
+                    <span class="vote-cue">${isSelected ? 'Seleccionado' : 'Elegir'}</span>
                 </button>
             `;
         }).join('');
@@ -65,14 +67,16 @@ export function mount(container, { navigate }) {
             <main class="screen-container voting-screen ${selectedPlayer ? 'has-selection' : ''}">
                 <header class="game-topbar">
                     <button type="button" class="btn-app btn-ghost" data-action="back-discussion">
-                        ← Discusión
+                        ${ICONS.arrowLeft}
+                        <span>Discusión</span>
                     </button>
                     <div class="game-topbar-meta">
-                        <span class="badge-soft badge-soft-cyan">Ronda ${gameState.round}</span>
+                        <span class="badge-soft badge-soft-cyan">Ronda ${String(gameState.round).padStart(2, '0')}</span>
                         <span class="badge-soft">${alivePlayers.length} en pie</span>
                     </div>
                 </header>
 
+                <span class="mono-tag mb-1">Veredicto de mesa</span>
                 <h1 class="screen-title mb-2">Votación</h1>
                 <p class="voting-intro">
                     Decidan en grupo quién fue el más votado y marquen al jugador para eliminarlo.
