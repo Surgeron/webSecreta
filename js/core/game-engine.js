@@ -41,11 +41,29 @@ export function createInitialState() {
     };
 }
 
+function pickFromPool(words, excludeWord, rng) {
+    if (words.length === 0) {
+        return null;
+    }
+
+    const excludedKey = excludeWord ? String(excludeWord).trim().toLowerCase() : '';
+    const pool = excludedKey && words.length > 1
+        ? words.filter((word) => word.toLowerCase() !== excludedKey)
+        : words;
+    const candidates = pool.length > 0 ? pool : words;
+
+    return candidates[Math.floor(rng() * candidates.length)];
+}
+
 /**
  * Elige una palabra al azar con distribución uniforme.
  * En modo 'all' junta todas las palabras deduplicadas y oculta la categoría.
  */
-export function pickUniformWord(categories, { categoryMode, categoryId }, rng = Math.random) {
+export function pickUniformWord(
+    categories,
+    { categoryMode, categoryId, excludeWord = null },
+    rng = Math.random,
+) {
     if (!Array.isArray(categories) || categories.length === 0) {
         return null;
     }
@@ -56,11 +74,11 @@ export function pickUniformWord(categories, { categoryMode, categoryId }, rng = 
             ? category.words.map((word) => String(word).trim()).filter(Boolean)
             : [];
 
-        if (words.length === 0) {
+        const chosen = pickFromPool(words, excludeWord, rng);
+        if (!chosen) {
             return null;
         }
 
-        const chosen = words[Math.floor(rng() * words.length)];
         return {
             word: chosen,
             categoryName: category.name ?? null,
@@ -83,11 +101,11 @@ export function pickUniformWord(categories, { categoryMode, categoryId }, rng = 
         }
     }
 
-    if (uniqueWords.length === 0) {
+    const chosen = pickFromPool(uniqueWords, excludeWord, rng);
+    if (!chosen) {
         return null;
     }
 
-    const chosen = uniqueWords[Math.floor(rng() * uniqueWords.length)];
     return {
         word: chosen,
         categoryName: null,
@@ -241,6 +259,16 @@ export function goToVoting(state) {
     return {
         ...state,
         phase: 'voting',
+    };
+}
+
+/**
+ * Vuelve desde votación a la fase de discusión.
+ */
+export function goBackToDiscussion(state) {
+    return {
+        ...state,
+        phase: 'discussion',
     };
 }
 

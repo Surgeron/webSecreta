@@ -1,0 +1,307 @@
+.game-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.5rem;
+    padding-bottom: 0.9rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.game-topbar-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.starter-card {
+    position: relative;
+    overflow: hidden;
+    text-align: center;
+    padding: 2rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.9rem;
+}
+
+.starter-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--gradient-brand);
+}
+
+.starter-avatar {
+    width: 78px;
+    height: 78px;
+    border-radius: 999px;
+    padding: 2px;
+    background: var(--gradient-brand);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.starter-avatar-inner {
+    width: 100%;
+    height: 100%;
+    border-radius: 999px;
+    background: #08080b;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    font-weight: 900;
+    color: var(--text-primary);
+}
+
+.starter-eyebrow {
+    margin: 0;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.starter-name {
+    margin: 0;
+    font-size: clamp(1.9rem, 7vw, 2.75rem);
+    font-weight: 900;
+    word-break: break-word;
+    background: var(--gradient-brand);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.starter-hint {
+    margin: 0;
+    font-size: 0.94rem;
+    color: var(--text-muted);
+    max-width: 34ch;
+}
+
+.starter-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    width: 100%;
+    max-width: 420px;
+    margin-top: 0.5rem;
+}
+
+.starter-actions .btn-app {
+    width: 100%;
+}
+
+.roster-card {
+    margin-top: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.roster-section-title {
+    margin: 0 0 0.55rem;
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+}
+
+.chips-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.player-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.4rem 0.75rem;
+    border-radius: 999px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    background: #0d0d12;
+    border: 1px solid var(--border-subtle);
+    color: var(--text-primary);
+}
+
+.player-chip.is-starter {
+    border-color: rgba(6, 182, 212, 0.55);
+    color: #22d3ee;
+}
+
+.player-chip.is-eliminated {
+    background: #060608;
+    border-color: rgba(255, 255, 255, 0.06);
+    color: var(--text-muted);
+    text-decoration: line-through;
+}
+
+.voting-screen.has-selection {
+    padding-bottom: 10.5rem;
+}
+
+.voting-intro {
+    margin: 0 0 1.25rem;
+    color: var(--text-muted);
+    font-size: 0.96rem;
+}
+
+.voting-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+.vote-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    padding: 1.1rem 0.75rem;
+    border-radius: var(--radius-lg);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-primary);
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.15s ease, border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.vote-card:hover {
+    transform: translateY(-2px);
+    background: var(--bg-surface-hover);
+    border-color: rgba(239, 68, 68, 0.45);
+}
+
+.vote-card.is-selected {
+    background: rgba(239, 68, 68, 0.12);
+    border-color: var(--accent-red);
+    box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.45), 0 10px 24px rgba(239, 68, 68, 0.18);
+}
+
+.vote-avatar {
+    width: 52px;
+    height: 52px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #111118;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: var(--text-primary);
+}
+
+.vote-card.is-selected .vote-avatar {
+    background: var(--gradient-red);
+    border-color: transparent;
+}
+
+.vote-name {
+    font-weight: 700;
+    font-size: 0.98rem;
+    word-break: break-word;
+}
+
+.vote-cue {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.vote-card.is-selected .vote-cue {
+    color: #fca5a5;
+}
+
+.voting-confirm-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    background: #09090d;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.85);
+    padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
+}
+
+.voting-confirm-bar::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--gradient-brand);
+}
+
+.voting-confirm-inner {
+    max-width: 928px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    align-items: center;
+    text-align: center;
+}
+
+.voting-confirm-text {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.voting-confirm-name {
+    color: var(--accent-red);
+    font-weight: 800;
+}
+
+.voting-confirm-actions {
+    display: flex;
+    gap: 0.65rem;
+    width: 100%;
+    max-width: 440px;
+}
+
+.voting-confirm-actions .btn-app {
+    flex: 1;
+}
+
+@media (min-width: 640px) {
+    .starter-actions {
+        flex-direction: row;
+        max-width: 480px;
+    }
+
+    .voting-grid {
+        grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    }
+
+    .voting-confirm-inner {
+        flex-direction: row;
+        justify-content: space-between;
+        text-align: left;
+    }
+
+    .voting-confirm-actions {
+        width: auto;
+    }
+
+    .voting-screen.has-selection {
+        padding-bottom: 6.5rem;
+    }
+}
